@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+.env
+config.yaml
+data/generated/*
+data/outputs/*
+!data/generated/.gitkeep
+!data/outputs/.gitkeep

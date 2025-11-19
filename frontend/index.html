@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoodForge AI</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">MOODFORGE AI</div>
+            <div class="subtitle">Character-Consistent Mood Board Generator</div>
+        </header>
+
+        <main>
+            <section id="input-section">
+                <h2>Describe your concept</h2>
+                <div class="templates">
+                    <button onclick="fillTemplate('Luxury wedding at Burj Al Arab, sunset vibes')">Wedding</button>
+                    <button onclick="fillTemplate('Cyberpunk street fashion shoot, neon lights')">Fashion</button>
+                    <button onclick="fillTemplate('Minimalist skincare product on marble, soft lighting')">Product</button>
+                    <button onclick="fillTemplate('Modern tech office, glass and steel, professional')">Corporate</button>
+                </div>
+                <textarea id="concept-input" placeholder="Enter your concept here... e.g., 'Cinematic Kerala wedding, vintage film aesthetic'"></textarea>
+                <button id="generate-btn" onclick="generateMoodBoard()">GENERATE MOOD BOARD</button>
+            </section>
+
+            <section id="progress-section" class="hidden">
+                <div class="loader"></div>
+                <p id="status-text">Analyzing concept...</p>
+                <div class="steps">
+                    <div class="step" id="step-1">Analysis</div>
+                    <div class="step" id="step-2">Character Ref</div>
+                    <div class="step" id="step-3">Shot Generation</div>
+                    <div class="step" id="step-4">Composition</div>
+                    <div class="step" id="step-5">Finalizing</div>
+                </div>
+            </section>
+
+            <section id="result-section" class="hidden">
+                <h2>Your Mood Board</h2>
+                <div class="preview-container">
+                    <img id="result-preview" src="" alt="Mood Board Preview">
+                </div>
+                <div class="actions">
+                    <a id="download-pdf" href="#" class="btn primary" download>Download PDF</a>
+                    <button class="btn secondary" onclick="reset()">Create New</button>
+                </div>
+                <div id="brief-display"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        function fillTemplate(text) {
+            document.getElementById('concept-input').value = text;
+        }
+
+        async function generateMoodBoard() {
+            const concept = document.getElementById('concept-input').value;
+            if (!concept) return alert("Please enter a concept");
+
+            document.getElementById('input-section').classList.add('hidden');
+            document.getElementById('progress-section').classList.remove('hidden');
+            
+            const statusText = document.getElementById('status-text');
+            const steps = document.querySelectorAll('.step');
+            
+            // Simulate progress steps for UI feedback
+            let stepIndex = 0;
+            const interval = setInterval(() => {
+                if (stepIndex < steps.length) {
+                    steps[stepIndex].classList.add('active');
+                    statusText.innerText = steps[stepIndex].innerText + "...";
+                    stepIndex++;
+                }
+            }, 2000);
+
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({concept})
+                });
+                
+                const data = await response.json();
+                
+                clearInterval(interval);
+                
+                if (data.error) {
+                    alert("Error: " + data.error);
+                    reset();
+                    return;
+                }
+
+                document.getElementById('progress-section').classList.add('hidden');
+                document.getElementById('result-section').classList.remove('hidden');
+                
+                document.getElementById('result-preview').src = data.preview_url;
+                document.getElementById('download-pdf').href = data.pdf_url;
+                
+                // Display brief details
+                const briefHtml = `
+                    <h3>Brief Summary</h3>
+                    <p><strong>Title:</strong> ${data.brief.title}</p>
+                    <p><strong>Mood:</strong> ${data.brief.mood.join(', ')}</p>
+                    <p><strong>Style:</strong> ${data.brief.style}</p>
+                `;
+                document.getElementById('brief-display').innerHTML = briefHtml;
+
+            } catch (e) {
+                clearInterval(interval);
+                alert("Network error: " + e);
+                reset();
+            }
+        }
+
+        function reset() {
+            document.getElementById('input-section').classList.remove('hidden');
+            document.getElementById('progress-section').classList.add('hidden');
+            document.getElementById('result-section').classList.add('hidden');
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+        }
+    </script>
+</body>
+</html>
